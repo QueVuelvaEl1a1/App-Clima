@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Villa Mercedes</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Grilla tipo hoja de cálculo Excel con soporte dual Modo Blanco / Modo Oscuro */
+    .excel-grid {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    .excel-grid th {
+      font-weight: 600;
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+      padding: 6px 10px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      user-select: none;
+      white-space: nowrap;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      color: #334155;
+    }
+    .dark .excel-grid th {
+      border-color: #334155;
+      background-color: #1e293b;
+      color: #cbd5e1;
+    }
+    .excel-grid td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 10px;
+      font-size: 0.8125rem;
+      cursor: cell;
+      transition: background-color 0.08s ease;
+      background-color: #ffffff;
+      color: #1e293b;
+    }
+    .dark .excel-grid td {
+      border-color: #334155;
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    .excel-grid tbody tr:nth-child(even) td:not(.cond-cell) {
+      background-color: #f8fafc;
+    }
+    .dark .excel-grid tbody tr:nth-child(even) td:not(.cond-cell) {
+      background-color: #131c31;
+    }
+    .excel-grid tbody tr:hover td:not(.cond-cell) {
+      background-color: #f0fdf4;
+    }
+    .dark .excel-grid tbody tr:hover td:not(.cond-cell) {
+      background-color: #1e293b;
+    }
+    .excel-cell-selected {
+      outline: 2px solid #107c41 !important;
+      outline-offset: -2px;
+      position: relative;
+      z-index: 5;
+    }
+    .dark .excel-cell-selected {
+      outline: 2px solid #34d399 !important;
+    }
+    .excel-row-header {
+      background-color: #f8fafc !important;
+      color: #64748b !important;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem !important;
+      text-align: center;
+      font-weight: 600;
+      width: 44px;
+      min-width: 44px;
+      user-select: none;
+    }
+    .dark .excel-row-header {
+      background-color: #1e293b !important;
+      color: #94a3b8 !important;
+    }
+
+    /* Scrollbar limpio */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark .custom-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-white dark:bg-[#0f172a] text-slate-900 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal de Confirmación para Limpiar Log -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] rounded-xl shadow-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700">
+      <div class="flex items-center gap-3 text-red-600 dark:text-red-400 mb-3">
+        <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950/70 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-trash-can text-lg"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">¿Vaciar todo el registro?</h3>
+      </div>
+      <p class="text-sm text-slate-600 dark:text-slate-300 mb-6">
+        Se borrarán todas las filas almacenadas en la hoja local. Exporta a CSV antes si deseas conservar una copia.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-clear" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-confirm-clear" class="px-4 py-2 rounded-lg text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition cursor-pointer">
+          Sí, vaciar registro
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Diagnóstico y Configuración SMN -->
+  <div id="smn-diag-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl max-w-2xl w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-700 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <i class="fa-solid fa-satellite-dish text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Diagnóstico de Conexión SMN</h3>
+            <p id="diag-env-info" class="text-xs font-mono text-slate-500 dark:text-slate-400">Entorno: verificando...</p>
+          </div>
+        </div>
+        <button id="btn-close-diag" type="button" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer" title="Cerrar">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <!-- Aviso si está abierto como archivo local file:// -->
+      <div id="diag-file-warning" class="hidden mb-4 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+        <strong>Archivo abierto directo (<code class="font-mono">file://</code>):</strong> los navegadores envían <code class="font-mono">Origin: null</code> y bloquean el XML directo del SMN (CORS), y muchos proxies públicos rechazan ese origen. Abrí la app publicada en <strong>Netlify</strong> (usa <code class="font-mono">/api/smn</code> automáticamente), usá <strong><code class="font-mono">Iniciar_Clima_SMN.bat</code></strong> en tu PC o configurá un proxy/Worker propio abajo.
+      </div>
+
+      <!-- Configuración rápida de Proxy / Worker propio -->
+      <div class="mb-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <label for="input-custom-proxy" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+          Proxy / Cloudflare Worker propio (opcional, se guarda en este navegador)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="input-custom-proxy" type="url" placeholder="https://tu-worker.workers.dev/?url="
+            class="flex-1 px-3 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500" />
+          <button id="btn-save-proxy" type="button"
+            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer whitespace-nowrap">
+            Guardar y Probar
+          </button>
+          <button id="btn-clear-proxy" type="button"
+            class="px-3 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- Registro de intentos -->
+      <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2 flex items-center justify-between">
+        <span>Resultado de la última consulta por ruta</span>
+        <span id="diag-summary-meta" class="font-mono text-[11px] text-slate-500 dark:text-slate-400"></span>
+      </div>
+      <div id="diag-log-list" class="custom-scroll overflow-y-auto flex-1 space-y-2 pr-1 min-h-[120px] max-h-[280px]">
+        <div class="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">Sin datos de diagnóstico aún.</div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap justify-between gap-2">
+        <button id="btn-copy-diag" type="button"
+          class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer flex items-center gap-1.5">
+          <i class="fa-regular fa-copy"></i>
+          <span>Copiar diagnóstico</span>
+        </button>
+        <div class="flex gap-2">
+          <button id="btn-retest-smn" type="button"
+            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Reintentar SMN</span>
+          </button>
+          <button id="btn-close-diag-footer" type="button"
+            class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-600 transition cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="bg-white dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 transition-colors duration-200">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Título ÚNICO de ubicación + Indicador clickable de estado SMN -->
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600/10 dark:bg-emerald-500/15 border border-emerald-600/25 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+          <i class="fa-solid fa-cloud-bolt text-lg"></i>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Villa Mercedes</h1>
+
+        <!-- Badge de Estado Oficial SMN (ahora clickable para abrir diagnóstico) -->
+        <button id="smn-status-badge" type="button" title="Haz clic para ver el diagnóstico detallado de conexión con el SMN"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer hover:opacity-90">
+          <span id="smn-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="smn-status-text">SMN: Esperando...</span>
+          <i class="fa-solid fa-circle-info text-[10px] opacity-70"></i>
+        </button>
+      </div>
+
+      <!-- Controles: Interruptor Tema Blanco/Oscuro + Botón Manual -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-theme-toggle" type="button"
+          class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+          <i id="theme-icon" class="fa-solid fa-moon text-indigo-600 dark:text-amber-400"></i>
+          <span id="theme-label">Modo Oscuro</span>
+        </button>
+
+        <button id="btn-fetch-now"
+          class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold px-4 sm:px-5 py-2.5 rounded-xl shadow-sm transition text-xs sm:text-sm cursor-pointer">
+          <i id="fetch-icon" class="fa-solid fa-rotate"></i>
+          <span id="fetch-btn-text">Consultar Ahora</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+
+    <!-- 1. TARJETAS RESUMEN SUPERIORES (3 BLOQUES CENTRADOS) -->
+    <section class="max-w-5xl w-full mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Bloque 1: Promedio Probabilidad de Lluvia -->
+      <div class="bg-[#f8fafc] dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/80 rounded-xl p-5 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Probabilidad de Lluvia</div>
+          <div class="flex items-baseline gap-2.5 mt-1.5">
+            <span id="kpi-rain-avg" class="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 dark:text-white">--.-%</span>
+            <span id="kpi-rain-models" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">E:--% · G:--% · I:--%</span>
+          </div>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-sky-500/10 dark:bg-sky-500/15 border border-sky-500/25 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-droplet text-lg"></i>
+        </div>
+      </div>
+
+      <!-- Bloque 2: Estado de Alerta (Gris cuando no hay alerta) -->
+      <div id="kpi-alert-card" class="bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-5 flex items-center justify-between transition-colors">
+        <div class="min-w-0 pr-2">
+          <div id="kpi-alert-status" class="text-lg sm:text-xl font-extrabold text-slate-700 dark:text-slate-200 truncate">No Hay Alerta</div>
+          <div id="kpi-alert-window" class="text-xs font-mono text-slate-600 dark:text-slate-400 truncate mt-1 hidden"></div>
+          <div id="kpi-alert-source" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5 hidden"></div>
+        </div>
+        <div id="kpi-alert-icon-box" class="w-11 h-11 rounded-xl bg-slate-300/80 dark:bg-slate-700 border border-slate-400/40 dark:border-slate-600 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+          <i id="kpi-alert-icon" class="fa-solid fa-shield-halved text-lg"></i>
+        </div>
+      </div>
+
+      <!-- Bloque 3: Temperatura & Nubosidad -->
+      <div class="bg-[#f8fafc] dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/80 rounded-xl p-5 flex items-center justify-between">
+        <div>
+          <div class="flex items-baseline gap-3">
+            <span id="kpi-temp-now" class="text-2xl sm:text-3xl font-extrabold font-mono text-slate-900 dark:text-white">--.-°C</span>
+            <span id="kpi-cloud-now" class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+              <i class="fa-solid fa-cloud text-slate-400"></i> --%
+            </span>
+          </div>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/25 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <i id="kpi-weather-icon" class="fa-solid fa-sun text-lg"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DESGLOSE DE PRÓXIMAS 12 HORAS (IZQUIERDA A DERECHA) CON CORCHETE DE ALERTA -->
+    <section class="bg-[#f8fafc] dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/80 rounded-xl p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-timeline text-emerald-600 dark:text-emerald-400"></i>
+          <span>Pronóstico Próximas 12 Horas</span>
+        </h2>
+        <span id="last-sync-badge" class="text-xs font-mono text-slate-500 dark:text-slate-400">
+          Última lectura: --:--
+        </span>
+      </div>
+
+      <!-- Contenedor Horizontal Scrollable de 12 Horas + Corchete -->
+      <div class="custom-scroll overflow-x-auto pb-1">
+        <div id="timeline-12h-wrapper" class="min-w-[960px] grid grid-cols-12 gap-2">
+          <!-- Fila 1 (Span 12): Zona de Corchete de Alerta en Vigencia -->
+          <div id="bracket-track" class="col-span-12 grid grid-cols-12 gap-2 min-h-[34px] items-end"></div>
+
+          <!-- Fila 2: Las 12 columnas horarias de izquierda a derecha -->
+          <div id="hourly-columns" class="col-span-12 grid grid-cols-12 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TABLAS REGIONALES SEGÚN UBICACIÓN GEOGRÁFICA (ARRIBA DEL EXCEL) -->
+    <section class="bg-[#f8fafc] dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/80 rounded-xl p-5 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i class="fa-solid fa-compass text-emerald-600 dark:text-emerald-400"></i>
+          <span>Alertas y Caída de Granizo por Ubicación</span>
+        </h2>
+        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Norte ↑ · Sur ↓</span>
+      </div>
+
+      <!-- Cuadrícula cardinal 3x3 respetando la ubicación geográfica real -->
+      <div id="regional-compass-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 4. HOJA DE CÁLCULO ESTILO EXCEL (LOG DE CONSULTAS - EN EL FONDO) -->
+    <section class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm flex flex-col overflow-hidden">
+      <!-- Barra de Herramientas Excel -->
+      <div class="p-3 border-b border-slate-200 dark:border-slate-700 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 bg-[#f8fafc] dark:bg-[#1e293b]">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#107c41]/10 dark:bg-emerald-500/15 text-[#107c41] dark:text-emerald-400 font-bold text-xs border border-[#107c41]/25 dark:border-emerald-500/30">
+            <i class="fa-solid fa-file-excel text-sm"></i>
+            <span>Registro_Meteorologico.xlsx</span>
+          </div>
+
+          <!-- Filtros -->
+          <div class="flex items-center gap-1.5">
+            <button data-filter="all" class="filter-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-emerald-600 text-white transition cursor-pointer">
+              Todas (<span id="count-all">0</span>)
+            </button>
+            <button data-filter="alerts" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+              Con Alerta (<span id="count-alerts">0</span>)
+            </button>
+            <button data-filter="rain50" class="filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+              Lluvia &ge; 50% (<span id="count-rain50">0</span>)
+            </button>
+          </div>
+
+          <!-- Buscador -->
+          <div class="relative min-w-[180px]">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" placeholder="Filtrar celdas..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-600 transition" />
+          </div>
+        </div>
+
+        <!-- Botones de Exportación y Limpieza -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-copy-tsv"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copiar para Excel</span>
+          </button>
+
+          <button id="btn-export-csv"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#107c41] hover:bg-[#0c6333] text-white transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+            <i class="fa-solid fa-download"></i>
+            <span>Exportar CSV</span>
+          </button>
+
+          <button id="btn-clear-log"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 border border-transparent hover:border-red-200 dark:hover:border-red-900 transition flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-trash-can"></i>
+            <span>Limpiar Log</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Fórmulas estilo Excel (fx) -->
+      <div class="bg-white dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700 flex items-center overflow-hidden">
+        <div id="excel-cell-ref" class="px-3 py-1.5 bg-[#f8fafc] dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-slate-700 dark:text-slate-200 min-w-[68px] text-center select-none">
+          A1
+        </div>
+        <div class="px-2.5 py-1.5 border-r border-slate-200 dark:border-slate-700 text-slate-400 font-serif italic font-bold text-sm select-none bg-[#f8fafc] dark:bg-slate-800/60">
+          fx
+        </div>
+        <div id="excel-formula-bar" class="px-3 py-1.5 font-mono text-xs text-slate-700 dark:text-slate-300 truncate flex-1 select-all">
+          Haz clic en cualquier celda o usa las flechas del teclado para navegar.
+        </div>
+      </div>
+
+      <!-- Tabla con letras de columna A-H y números de fila 1..N -->
+      <div class="custom-scroll overflow-x-auto overflow-y-auto max-h-[380px]">
+        <table class="excel-grid" id="excel-table" tabindex="0">
+          <thead>
+            <tr>
+              <th class="excel-row-header">#</th>
+              <th>A · Fecha y Hora</th>
+              <th>B · ECMWF (%)</th>
+              <th>C · GFS (%)</th>
+              <th>D · ICON (%)</th>
+              <th>E · Promedio Lluvia (%)</th>
+              <th>F · Temp / Nubosidad</th>
+              <th>G · Estado Alerta / Granizo</th>
+              <th>H · Ventana Vigencia</th>
+            </tr>
+          </thead>
+          <tbody id="sheet-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Pie de hoja de cálculo -->
+      <div class="bg-[#f8fafc] dark:bg-[#1e293b] border-t border-slate-200 dark:border-slate-700 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#107c41]"></span>
+          <span class="font-semibold text-slate-700 dark:text-slate-300">Hoja1: Historial</span>
+          <span>·</span>
+          <span>Guardado automático local</span>
+        </div>
+        <div id="sheet-footer-stats" class="font-mono text-[11px]">
+          Mostrando 0 de 0 filas
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * MONITOR METEOROLÓGICO & DETECCIÓN DE GRANIZO - VILLA MERCEDES (v2)
+     * - Puente local automático (/api/smn) al lanzar con Iniciar_Clima_SMN.bat
+     * - Soporte para Cloudflare Worker propio configurable desde la UI
+     * - Fallback CORS paralelo con validación estricta de XML/JSON (no acepta HTML de error)
+     * - Feed CAP oficial SMN con polígonos, círculos y respaldo por departamento
+     * - Diagnóstico en vivo al hacer clic en el badge "SMN: ..."
+     * ============================================================================
+     */
+
+    const REGIONAL_POINTS = [
+      { id: 'morro',    name: 'San José del Morro', cardinal: 'Norte',    lat: -33.2200, lon: -65.4900, gridPos: 'md:col-start-2 md:row-start-1', keywords: ['general pedernera', 'pedernera', 'san josé del morro', 'san jose del morro', 'el morro'] },
+      { id: 'jorba',    name: 'Juan Jorba',         cardinal: 'Noreste',  lat: -33.5600, lon: -65.3400, gridPos: 'md:col-start-3 md:row-start-1', keywords: ['general pedernera', 'pedernera', 'juan jorba'] },
+      { id: 'liborio',  name: 'Liborio Luna',       cardinal: 'Oeste',    lat: -33.6350, lon: -65.6200, gridPos: 'md:col-start-1 md:row-start-2', keywords: ['general pedernera', 'pedernera', 'liborio luna'] },
+      { id: 'mercedes', name: 'Villa Mercedes',     cardinal: 'Centro',   lat: -33.6757, lon: -65.4578, gridPos: 'md:col-start-2 md:row-start-2', isCenter: true, keywords: ['general pedernera', 'pedernera', 'villa mercedes'] },
+      { id: 'daract',   name: 'Justo Daract',       cardinal: 'Este',     lat: -33.8580, lon: -65.1820, gridPos: 'md:col-start-3 md:row-start-2', keywords: ['general pedernera', 'pedernera', 'justo daract'] },
+      { id: 'lavaisse', name: 'Lavaisse',           cardinal: 'Sur',      lat: -33.8100, lon: -65.4400, gridPos: 'md:col-start-2 md:row-start-3', keywords: ['general pedernera', 'pedernera', 'lavaisse'] },
+      { id: 'reynolds', name: 'Villa Reynolds',     cardinal: 'Sureste',  lat: -33.7250, lon: -65.3830, gridPos: 'md:col-start-3 md:row-start-3', keywords: ['general pedernera', 'pedernera', 'villa reynolds'] },
+    ];
+
+    const CONFIG = {
+      AUTO_INTERVAL_MS: 10 * 60 * 1000, // 10 minutos silenciosos
+      STORAGE_KEY_LOG: 'vm_weather_log_v4',
+      STORAGE_KEY_THEME: 'vm_theme_pref_v4',
+      STORAGE_KEY_PROXY: 'vm_custom_smn_proxy_v1',
+      SMN_CAP_FEED_URL: 'https://ssl.smn.gob.ar/CAP/AR.php',
+      // Ruta relativa al proxy en el mismo dominio (Netlify Function vía netlify.toml)
+      SAME_ORIGIN_PROXY_PATH: '/api/smn?url=',
+      SAME_ORIGIN_STATUS_PATH: '/api/smn?status=1',
+      // Opcional: fija aquí un Cloudflare Worker si prefieres dejarlo en el código
+      CUSTOM_CORS_PROXY: '',
+    };
+
+    const COLS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+    let state = {
+      theme: 'light',
+      records: [],
+      hourly12: [],
+      detectedAlert: null,
+      regionalStatus: [],
+      smnStatus: { online: false, partial: false, via: '', activeCount: 0, error: '', capErrors: 0 },
+      diagLogs: [],
+      localBridgeBase: null, // Proxy activo: Netlify (/api/smn?url=) o servidor local (127.0.0.1:8765)
+      bridgeLabel: '',
+      bridgeDiagNote: '',
+      preferredProxyName: null,
+      filter: 'all',
+      searchQuery: '',
+      isFetching: false,
+      selectedCoord: { row: 0, col: 0 },
+    };
+
+    const dom = {
+      html: document.documentElement,
+      btnThemeToggle: document.getElementById('btn-theme-toggle'),
+      themeIcon: document.getElementById('theme-icon'),
+      themeLabel: document.getElementById('theme-label'),
+      btnFetchNow: document.getElementById('btn-fetch-now'),
+      fetchIcon: document.getElementById('fetch-icon'),
+      fetchBtnText: document.getElementById('fetch-btn-text'),
+      // Estado SMN
+      smnStatusBadge: document.getElementById('smn-status-badge'),
+      smnStatusDot: document.getElementById('smn-status-dot'),
+      smnStatusText: document.getElementById('smn-status-text'),
+      // Modal Diagnóstico SMN
+      smnDiagModal: document.getElementById('smn-diag-modal'),
+      btnCloseDiag: document.getElementById('btn-close-diag'),
+      btnCloseDiagFooter: document.getElementById('btn-close-diag-footer'),
+      diagEnvInfo: document.getElementById('diag-env-info'),
+      diagFileWarning: document.getElementById('diag-file-warning'),
+      inputCustomProxy: document.getElementById('input-custom-proxy'),
+      btnSaveProxy: document.getElementById('btn-save-proxy'),
+      btnClearProxy: document.getElementById('btn-clear-proxy'),
+      diagSummaryMeta: document.getElementById('diag-summary-meta'),
+      diagLogList: document.getElementById('diag-log-list'),
+      btnCopyDiag: document.getElementById('btn-copy-diag'),
+      btnRetestSmn: document.getElementById('btn-retest-smn'),
+      // KPIs
+      kpiRainAvg: document.getElementById('kpi-rain-avg'),
+      kpiRainModels: document.getElementById('kpi-rain-models'),
+      kpiAlertCard: document.getElementById('kpi-alert-card'),
+      kpiAlertStatus: document.getElementById('kpi-alert-status'),
+      kpiAlertWindow: document.getElementById('kpi-alert-window'),
+      kpiAlertSource: document.getElementById('kpi-alert-source'),
+      kpiAlertIconBox: document.getElementById('kpi-alert-icon-box'),
+      kpiAlertIcon: document.getElementById('kpi-alert-icon'),
+      kpiTempNow: document.getElementById('kpi-temp-now'),
+      kpiCloudNow: document.getElementById('kpi-cloud-now'),
+      kpiWeatherIcon: document.getElementById('kpi-weather-icon'),
+      lastSyncBadge: document.getElementById('last-sync-badge'),
+      // Pronóstico 12h + Corchete
+      bracketTrack: document.getElementById('bracket-track'),
+      hourlyColumns: document.getElementById('hourly-columns'),
+      // Regional
+      regionalCompassGrid: document.getElementById('regional-compass-grid'),
+      // Hoja Excel
+      excelTable: document.getElementById('excel-table'),
+      sheetBody: document.getElementById('sheet-body'),
+      excelCellRef: document.getElementById('excel-cell-ref'),
+      excelFormulaBar: document.getElementById('excel-formula-bar'),
+      searchInput: document.getElementById('search-input'),
+      btnExportCsv: document.getElementById('btn-export-csv'),
+      btnCopyTsv: document.getElementById('btn-copy-tsv'),
+      btnClearLog: document.getElementById('btn-clear-log'),
+      confirmModal: document.getElementById('confirm-modal'),
+      btnCancelClear: document.getElementById('btn-cancel-clear'),
+      btnConfirmClear: document.getElementById('btn-confirm-clear'),
+      sheetFooterStats: document.getElementById('sheet-footer-stats'),
+      countAll: document.getElementById('count-all'),
+      countAlerts: document.getElementById('count-alerts'),
+      countRain50: document.getElementById('count-rain50'),
+    };
+
+    // ============================================================================
+    // UTILIDADES GENERALES
+    // ============================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCustomProxyUrl() {
+      try {
+        const stored = (localStorage.getItem(CONFIG.STORAGE_KEY_PROXY) || '').trim();
+        if (stored) return stored;
+      } catch (e) {}
+      return (CONFIG.CUSTOM_CORS_PROXY || '').trim();
+    }
+
+    function formatProxyUrl(base, targetUrl) {
+      const encoded = encodeURIComponent(targetUrl);
+      const trimmed = base.trim();
+      if (trimmed.includes('{url}')) {
+        return trimmed.replace('{url}', encoded);
+      }
+      if (trimmed.endsWith('=') || trimmed.endsWith('?url') || trimmed.endsWith('&url')) {
+        return trimmed.endsWith('=') ? `${trimmed}${encoded}` : `${trimmed}=${encoded}`;
+      }
+      const sep = trimmed.includes('?') ? '&' : '?';
+      return `${trimmed}${sep}url=${encoded}`;
+    }
+
+    function applyTheme(themeName) {
+      state.theme = themeName === 'dark' ? 'dark' : 'light';
+      if (state.theme === 'dark') {
+        dom.html.classList.add('dark');
+        dom.themeIcon.className = 'fa-solid fa-sun text-amber-400';
+        dom.themeLabel.textContent = 'Modo Blanco';
+      } else {
+        dom.html.classList.remove('dark');
+        dom.themeIcon.className = 'fa-solid fa-moon text-indigo-600';
+        dom.themeLabel.textContent = 'Modo Oscuro';
+      }
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY_THEME, state.theme);
+      } catch (e) {}
+    }
+
+    function initTheme() {
+      try {
+        const saved = localStorage.getItem(CONFIG.STORAGE_KEY_THEME);
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved);
+          return;
+        }
+      } catch (e) {}
+      applyTheme('light');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        warning: 'bg-amber-900 text-amber-50 border-amber-700',
+        danger: 'bg-red-900 text-red-50 border-red-700',
+      };
+      const icons = {
+        info: 'fa-circle-info text-sky-400',
+        success: 'fa-circle-check text-emerald-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        danger: 'fa-cloud-bolt text-red-400',
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // ============================================================================
+    // INDICADOR Y MODAL DE DIAGNÓSTICO SMN
+    // ============================================================================
+    function updateSmnStatusBadge(status, detailText = '', level = null) {
+      dom.smnStatusBadge.title = `${detailText || 'Estado SMN'} (Haz clic para diagnóstico)`;
+      if (status === 'loading') {
+        dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer';
+        dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse';
+        dom.smnStatusText.textContent = 'SMN: Consultando...';
+      } else if (status === 'online') {
+        if (level === 'red') {
+          dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-[#ef4444]/60 bg-[#ef4444]/10 text-[#ef4444] transition-colors cursor-pointer';
+          dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-[#ef4444] animate-pulse';
+          dom.smnStatusText.textContent = 'SMN: Alerta Roja Oficial';
+        } else if (level === 'orange') {
+          dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-[#f97316]/60 bg-[#f97316]/10 text-[#f97316] transition-colors cursor-pointer';
+          dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-[#f97316]';
+          dom.smnStatusText.textContent = 'SMN: Alerta Naranja Oficial';
+        } else if (level === 'yellow') {
+          dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-[#eab308]/70 bg-[#eab308]/15 text-yellow-700 dark:text-[#eab308] transition-colors cursor-pointer';
+          dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-[#eab308]';
+          dom.smnStatusText.textContent = 'SMN: Alerta Amarilla Oficial';
+        } else {
+          dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 transition-colors cursor-pointer';
+          dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          dom.smnStatusText.textContent = `SMN: En línea${state.smnStatus.via ? ` (${state.smnStatus.via})` : ''}`;
+        }
+      } else if (status === 'partial') {
+        dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-orange-500/50 bg-orange-500/10 text-orange-700 dark:text-orange-400 transition-colors cursor-pointer';
+        dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-orange-500';
+        dom.smnStatusText.textContent = 'SMN: Lectura parcial';
+      } else {
+        dom.smnStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400 transition-colors cursor-pointer';
+        dom.smnStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        dom.smnStatusText.textContent = 'SMN: Sin conexión (solo modelos)';
+      }
+    }
+
+    function renderDiagModal() {
+      const isFileProto = window.location.protocol === 'file:';
+      const bridgeStatusText = state.localBridgeBase
+        ? `ACTIVO — ${state.bridgeLabel || 'Proxy SMN'} (${state.localBridgeBase})`
+        : (state.bridgeDiagNote || 'no detectado');
+      dom.diagEnvInfo.textContent = `Origen: ${window.location.protocol}//${window.location.hostname || '(archivo local)'} · Proxy SMN: ${bridgeStatusText}`;
+      dom.diagFileWarning.classList.toggle('hidden', !isFileProto || Boolean(state.localBridgeBase));
+      dom.inputCustomProxy.value = getCustomProxyUrl();
+
+      if (state.smnStatus.online) {
+        dom.diagSummaryMeta.textContent = `OK vía ${state.smnStatus.via} · ${state.smnStatus.activeCount} alertas activas`;
+      } else if (state.smnStatus.partial) {
+        dom.diagSummaryMeta.textContent = `Parcial · ${state.smnStatus.capErrors} alertas fallaron`;
+      } else {
+        dom.diagSummaryMeta.textContent = state.smnStatus.error ? `Error: ${state.smnStatus.error}` : 'Sin conexión';
+      }
+
+      if (state.diagLogs.length === 0) {
+        dom.diagLogList.innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">Sin intentos registrados todavía.</div>`;
+        return;
+      }
+
+      dom.diagLogList.innerHTML = state.diagLogs
+        .map((entry) => {
+          const okClass = entry.ok
+            ? 'border-emerald-500/40 bg-emerald-500/5 dark:bg-emerald-500/10'
+            : 'border-red-500/30 bg-red-500/5 dark:bg-red-950/30';
+          const badgeClass = entry.ok
+            ? 'bg-emerald-600 text-white'
+            : 'bg-red-600/90 text-white';
+          return `
+            <div class="p-2.5 rounded-xl border ${okClass} text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${badgeClass}">${entry.ok ? 'OK' : 'FALLO'}</span>
+                  <span>${escapeHtml(entry.via)}</span>
+                  <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400">${escapeHtml(entry.stage)}</span>
+                </div>
+                <span class="font-mono text-[10px] text-slate-500 dark:text-slate-400">${entry.ms} ms${entry.httpStatus ? ` · HTTP ${entry.httpStatus}` : ''}</span>
+              </div>
+              <div class="font-mono text-[11px] text-slate-600 dark:text-slate-300 break-words">${escapeHtml(entry.detail)}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function openDiagModal() {
+      renderDiagModal();
+      dom.smnDiagModal.classList.remove('hidden');
+      dom.smnDiagModal.classList.add('flex');
+    }
+
+    function closeDiagModal() {
+      dom.smnDiagModal.classList.add('hidden');
+      dom.smnDiagModal.classList.remove('flex');
+    }
+
+    // ============================================================================
+    // PERSISTENCIA EN LOCALSTORAGE
+    // ============================================================================
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(CONFIG.STORAGE_KEY_LOG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.records = parsed;
+        }
+      } catch (err) {
+        state.records = [];
+      }
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY_LOG, JSON.stringify(state.records));
+      } catch (err) {
+        showToast('No se pudo guardar en localStorage.', 'warning');
+      }
+    }
+
+    // ============================================================================
+    // DETECCIÓN DE PUENTE LOCAL + FETCH CON VALIDACIÓN ESTRICTA DE XML/JSON
+    // ============================================================================
+    async function detectLocalBridge() {
+      const host = window.location.hostname;
+      const proto = window.location.protocol;
+      const isLocalHost = host === '127.0.0.1' || host === 'localhost';
+
+      // 1. Si corre en localhost / 127.0.0.1 (servidor local .bat o netlify dev)
+      if (isLocalHost) {
+        for (const probe of [
+          { path: '/api/smn-status', timeout: 1200, defaultLabel: 'Puente Local' },
+          { path: CONFIG.SAME_ORIGIN_STATUS_PATH, timeout: 2500, defaultLabel: 'Proxy Netlify' },
+        ]) {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), probe.timeout);
+          try {
+            const res = await fetch(probe.path, { signal: controller.signal });
+            const ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && ctype.includes('json')) {
+              const j = await res.json();
+              if (j && j.ok) {
+                state.localBridgeBase = `${window.location.origin}${CONFIG.SAME_ORIGIN_PROXY_PATH}`;
+                state.bridgeLabel = j.mode === 'netlify' ? 'Proxy Netlify' : probe.defaultLabel;
+                state.bridgeDiagNote = '';
+                return state.localBridgeBase;
+              }
+            }
+          } catch (e) {
+          } finally {
+            clearTimeout(t);
+          }
+        }
+      }
+
+      // 2. Si está publicado en http:// o https:// (Netlify u otro hosting con /api/smn)
+      if (!isLocalHost && (proto === 'http:' || proto === 'https:')) {
+        if (state.localBridgeBase && state.bridgeLabel) {
+          return state.localBridgeBase;
+        }
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 4000);
+        try {
+          const res = await fetch(CONFIG.SAME_ORIGIN_STATUS_PATH, { signal: controller.signal });
+          const ctype = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok) {
+            if (ctype.includes('json')) {
+              const j = await res.json();
+              if (j && j.ok) {
+                state.localBridgeBase = `${window.location.origin}${CONFIG.SAME_ORIGIN_PROXY_PATH}`;
+                state.bridgeLabel = j.mode === 'netlify' ? 'Proxy Netlify' : 'Proxy Propio';
+                state.bridgeDiagNote = '';
+                return state.localBridgeBase;
+              }
+            } else {
+              state.localBridgeBase = null;
+              state.bridgeLabel = '';
+              state.bridgeDiagNote = 'La ruta /api/smn devolvió HTML en lugar de la Function';
+              return null;
+            }
+          }
+          if (res.status === 404) {
+            state.localBridgeBase = null;
+            state.bridgeLabel = '';
+            state.bridgeDiagNote = 'HTTP 404 en /api/smn (si usaste Netlify Drop, las Functions no se despliegan)';
+            return null;
+          }
+        } catch (e) {
+          // Si hubo timeout por arranque en frío (cold start), probamos igual /api/smn?url=
+        } finally {
+          clearTimeout(t);
+        }
+        state.localBridgeBase = `${window.location.origin}${CONFIG.SAME_ORIGIN_PROXY_PATH}`;
+        state.bridgeLabel = 'Proxy Netlify';
+        state.bridgeDiagNote = '';
+        return state.localBridgeBase;
+      }
+
+      // 3. Si se abrió como archivo local (file://), conserva soporte para el lanzador local en 8765..8767
+      if (proto === 'file:') {
+        const ports = [8765, 8766, 8767];
+        for (const p of ports) {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 700);
+          try {
+            const res = await fetch(`http://127.0.0.1:${p}/api/smn-status`, { signal: controller.signal });
+            if (res.ok) {
+              const j = await res.json();
+              if (j && j.ok) {
+                state.localBridgeBase = `http://127.0.0.1:${p}/api/smn?url=`;
+                state.bridgeLabel = 'Puente Local';
+                state.bridgeDiagNote = '';
+                return state.localBridgeBase;
+              }
+            }
+          } catch (e) {
+          } finally {
+            clearTimeout(t);
+          }
+        }
+      }
+
+      state.localBridgeBase = null;
+      state.bridgeLabel = '';
+      return null;
+    }
+
+    function cleanXmlText(raw) {
+      return String(raw || '').replace(/^\uFEFF/, '').trimStart();
+    }
+
+    function isValidCapOrFeedXml(text) {
+      const cleaned = cleanXmlText(text);
+      if (!cleaned.startsWith('<')) return { ok: false, reason: `No empieza con XML: "${cleaned.slice(0, 70).replace(/\s+/g, ' ')}"` };
+      // Rechazar páginas HTML de error o Cloudflare
+      if (/^<!doctype\s+html/i.test(cleaned) || /^<html[\s>]/i.test(cleaned)) {
+        const titleMatch = cleaned.match(/<title[^>]*>([^<]{1,80})/i);
+        return { ok: false, reason: `Devolvió HTML en vez de XML${titleMatch ? ` ("${titleMatch[1].trim()}")` : ''}` };
+      }
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(cleaned, 'application/xml');
+      if (doc.querySelector('parsererror')) {
+        return { ok: false, reason: `XML malformado: "${cleaned.slice(0, 70).replace(/\s+/g, ' ')}"` };
+      }
+      const rootName = (doc.documentElement?.localName || '').toLowerCase();
+      const validRoots = ['feed', 'rss', 'alert', 'rdf'];
+      if (!validRoots.includes(rootName)) {
+        return { ok: false, reason: `Raíz XML inesperada: <${rootName || '?'}>` };
+      }
+      return { ok: true, doc, cleaned, rootName };
+    }
+
+    function buildTransportList(targetUrl, allowRss2Json = false) {
+      const encoded = encodeURIComponent(targetUrl);
+      const list = [];
+
+      // 1. Proxy propio en el mismo dominio (Netlify Function /api/smn) o puente local
+      if (state.localBridgeBase) {
+        list.push({
+          name: state.bridgeLabel || 'Proxy Netlify',
+          priority: 0,
+          type: 'xml',
+          url: `${state.localBridgeBase}${encoded}`,
+        });
+      }
+
+      // 2. Worker / proxy propio configurado por el usuario
+      const custom = getCustomProxyUrl();
+      if (custom) {
+        list.push({
+          name: 'Proxy/Worker propio',
+          priority: 1,
+          type: 'xml',
+          url: formatProxyUrl(custom, targetUrl),
+        });
+      }
+
+      // 3. Directo (por si SMN habilita CORS o el navegador tiene extensión CORS)
+      list.push({
+        name: 'Directo SMN',
+        priority: 2,
+        type: 'xml',
+        url: targetUrl,
+      });
+
+      // 4. Proxies públicos CORS (en paralelo para mayor velocidad; cache-buster en proxy, no en header)
+      const cb = Date.now();
+      list.push(
+        { name: 'AllOrigins (JSON)', priority: 3, type: 'allorigins-json', url: `https://api.allorigins.win/get?url=${encoded}&_=${cb}` },
+        { name: 'AllOrigins (Raw)',  priority: 3, type: 'xml',             url: `https://api.allorigins.win/raw?url=${encoded}&_=${cb}` },
+        { name: 'CodeTabs',          priority: 3, type: 'xml',             url: `https://api.codetabs.com/v1/proxy?quest=${encoded}` },
+        { name: 'CorsProxy.io',      priority: 3, type: 'xml',             url: `https://corsproxy.io/?url=${encoded}` }
+      );
+
+      if (allowRss2Json) {
+        list.push({
+          name: 'RSS2JSON',
+          priority: 4,
+          type: 'rss2json',
+          url: `https://api.rss2json.com/v1/api.json?rss_url=${encoded}`,
+        });
+      }
+
+      // Poner primero el último transporte que sí devolvió XML válido en esta sesión
+      if (state.preferredProxyName) {
+        const prefIdx = list.findIndex((t) => t.name === state.preferredProxyName);
+        if (prefIdx > 0) {
+          const [pref] = list.splice(prefIdx, 1);
+          list.unshift(pref);
+        }
+      }
+
+      return list;
+    }
+
+    async function trySingleTransport(transport, stageLabel, timeoutMs = 8000, logEntries = null) {
+      const start = performance.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      let httpStatus = 0;
+
+      try {
+        // Sin cache: 'no-store' para evitar disparar preflight OPTIONS que bloquean proxies
+        const res = await fetch(transport.url, { signal: controller.signal });
+        clearTimeout(timer);
+        httpStatus = res.status;
+        const elapsed = Math.round(performance.now() - start);
+
+        if (!res.ok) {
+          let errSnippet = `HTTP ${res.status} ${res.statusText || ''}`.trim();
+          try {
+            const errText = await res.text();
+            if (errText) {
+              const maybeJson = JSON.parse(errText);
+              if (maybeJson?.error) errSnippet = `HTTP ${res.status}: ${maybeJson.error}`;
+            }
+          } catch (e) {}
+          if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: false, ms: elapsed, httpStatus, detail: errSnippet });
+          throw new Error(errSnippet);
+        }
+
+        if (transport.type === 'allorigins-json') {
+          const data = await res.json();
+          const contents = data?.contents || '';
+          const check = isValidCapOrFeedXml(contents);
+          if (!check.ok) {
+            if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: false, ms: elapsed, httpStatus, detail: check.reason });
+            throw new Error(check.reason);
+          }
+          if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: true, ms: elapsed, httpStatus, detail: `XML válido (<${check.rootName}>, ${check.cleaned.length} bytes)` });
+          return { kind: 'xml', doc: check.doc, text: check.cleaned, via: transport.name };
+        }
+
+        if (transport.type === 'rss2json') {
+          const data = await res.json();
+          if (data?.status !== 'ok' || !Array.isArray(data.items)) {
+            const msg = data?.message || 'RSS2JSON no reconoció el feed';
+            if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: false, ms: elapsed, httpStatus, detail: msg });
+            throw new Error(msg);
+          }
+          if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: true, ms: elapsed, httpStatus, detail: `JSON feed válido (${data.items.length} entradas)` });
+          return { kind: 'rss2json', items: data.items, via: transport.name };
+        }
+
+        const rawText = await res.text();
+        const check = isValidCapOrFeedXml(rawText);
+        if (!check.ok) {
+          if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: false, ms: elapsed, httpStatus, detail: check.reason });
+          throw new Error(check.reason);
+        }
+        if (logEntries) logEntries.push({ stage: stageLabel, via: transport.name, ok: true, ms: elapsed, httpStatus, detail: `XML válido (<${check.rootName}>, ${check.cleaned.length} bytes)` });
+        return { kind: 'xml', doc: check.doc, text: check.cleaned, via: transport.name };
+      } catch (err) {
+        clearTimeout(timer);
+        const elapsed = Math.round(performance.now() - start);
+        const isAbort = err?.name === 'AbortError';
+        const alreadyLogged = logEntries && logEntries.some((l) => l.stage === stageLabel && l.via === transport.name);
+        if (logEntries && !alreadyLogged) {
+          const msg = isAbort
+            ? `Timeout (${timeoutMs / 1000}s)`
+            : err?.message === 'Failed to fetch'
+            ? 'Bloqueado por CORS / Red inaccesible / Certificado'
+            : (err?.message || String(err));
+          logEntries.push({ stage: stageLabel, via: transport.name, ok: false, ms: elapsed, httpStatus, detail: msg });
+        }
+        throw err;
+      }
+    }
+
+    /**
+     * Intenta primero rutas de máxima prioridad (Puente Local -> Worker propio) en secuencia;
+     * si fallan, lanza los proxies públicos EN PARALELO y toma el primero que devuelva XML/JSON válido.
+     */
+    async function fetchSmnResource(targetUrl, { stageLabel = 'Feed', allowRss2Json = false, timeoutMs = 8000, logEntries = null } = {}) {
+      const transports = buildTransportList(targetUrl, allowRss2Json);
+      const priorityOnes = transports.filter((t) => t.priority <= 1 || t.name === state.preferredProxyName);
+      const fallbackPool = transports.filter((t) => !priorityOnes.includes(t));
+
+      // 1) Probar rutas rápidas / confiables primero
+      for (const tr of priorityOnes) {
+        try {
+          const result = await trySingleTransport(tr, stageLabel, tr.priority === 0 ? 12000 : timeoutMs, logEntries);
+          if (result.kind === 'xml') state.preferredProxyName = tr.name;
+          return result;
+        } catch (err) {
+          // continuar al siguiente
+        }
+      }
+
+      // 2) Carrera paralela entre proxies públicos y directo (solo gana XML/JSON realmente válido)
+      if (fallbackPool.length > 0) {
+        const xmlPool = fallbackPool.filter((t) => t.type !== 'rss2json');
+        const rssPool = fallbackPool.filter((t) => t.type === 'rss2json');
+
+        try {
+          const result = await Promise.any(xmlPool.map((tr) => trySingleTransport(tr, stageLabel, timeoutMs, logEntries)));
+          state.preferredProxyName = result.via;
+          return result;
+        } catch (aggErr) {
+          // Si ningún XML respondió y se permite RSS2JSON (solo índice), intentarlo como último recurso
+          if (rssPool.length > 0) {
+            for (const tr of rssPool) {
+              try {
+                return await trySingleTransport(tr, stageLabel, timeoutMs, logEntries);
+              } catch (e) {}
+            }
+          }
+          throw new Error('Ninguna ruta pudo leer XML válido del SMN');
+        }
+      }
+
+      throw new Error('Sin transportes disponibles');
+    }
+
+    // ============================================================================
+    // PARSEO GEOMÉTRICO Y TEMPORAL DEL ESTÁNDAR CAP OFICIAL
+    // ============================================================================
+    function parseCapPolygon(polygonStr) {
+      if (!polygonStr) return [];
+      return polygonStr
+        .trim()
+        .split(/\s+/)
+        .map((pair) => {
+          const [lat, lon] = pair.split(',').map(Number);
+          return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null;
+        })
+        .filter(Boolean);
+    }
+
+    function parseCapCircle(circleStr) {
+      if (!circleStr) return null;
+      const parts = circleStr.trim().split(/\s+/);
+      if (parts.length < 2) return null;
+      const [lat, lon] = parts[0].split(',').map(Number);
+      const radiusKm = Number(parts[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(radiusKm)) return null;
+      return { lat, lon, radiusKm };
+    }
+
+    function isPointInPolygon(lat, lon, poly) {
+      if (!poly || poly.length < 3) return false;
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const yi = poly[i][0], xi = poly[i][1];
+        const yj = poly[j][0], xj = poly[j][1];
+        const intersect =
+          yi > lat !== yj > lat &&
+          lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function parseDateAr(str) {
+      if (!str) return NaN;
+      const s = str.trim();
+      const hasTz = /([zZ]|[+-]\d{2}:\d{2})$/.test(s);
+      const normalized = !hasTz && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) ? `${s}-03:00` : s;
+      return Date.parse(normalized);
+    }
+
+    function getXmlTagText(parent, localName) {
+      if (!parent) return '';
+      const els = parent.getElementsByTagName('*');
+      for (let i = 0; i < els.length; i++) {
+        if (els[i].localName?.toLowerCase() === localName.toLowerCase()) {
+          return (els[i].textContent || '').trim();
+        }
+      }
+      return '';
+    }
+
+    function getAllXmlTags(parent, localName) {
+      if (!parent) return [];
+      const out = [];
+      const els = parent.getElementsByTagName('*');
+      for (let i = 0; i < els.length; i++) {
+        if (els[i].localName?.toLowerCase() === localName.toLowerCase()) {
+          out.push(els[i]);
+        }
+      }
+      return out;
+    }
+
+    function detectOfficialCapLevel(infoEl, fallbackTitle = '') {
+      const eventText = getXmlTagText(infoEl, 'event').toLowerCase();
+      const headline = getXmlTagText(infoEl, 'headline').toLowerCase();
+      const severity = getXmlTagText(infoEl, 'severity').toLowerCase();
+      const combined = `${eventText} ${headline} ${fallbackTitle.toLowerCase()}`;
+
+      let paramText = '';
+      const params = getAllXmlTags(infoEl, 'parameter');
+      for (const p of params) {
+        const vn = getXmlTagText(p, 'valueName').toLowerCase();
+        const val = getXmlTagText(p, 'value').toLowerCase();
+        if (vn.includes('nivel') || vn.includes('level') || vn.includes('color') || vn.includes('alert') || vn.includes('awareness')) {
+          paramText += ` ${val}`;
+        }
+      }
+
+      const levelSource = `${paramText} ${combined}`;
+      if (levelSource.includes('roja') || levelSource.includes('rojo') || levelSource.includes('red') || severity === 'extreme') {
+        return { level: 'red', severityNum: 3 };
+      }
+      if (levelSource.includes('naranja') || levelSource.includes('orange') || severity === 'severe') {
+        return { level: 'orange', severityNum: 2 };
+      }
+      if (levelSource.includes('amarilla') || levelSource.includes('amarillo') || levelSource.includes('yellow') || severity === 'moderate') {
+        return { level: 'yellow', severityNum: 1 };
+      }
+      if (combined.includes('muy corto plazo') || combined.includes('tormentas fuertes')) {
+        return { level: 'orange', severityNum: 2 };
+      }
+      if (combined.includes('tormenta') || combined.includes('viento') || combined.includes('lluvia') || combined.includes('alerta')) {
+        return { level: 'yellow', severityNum: 1 };
+      }
+      return null;
+    }
+
+    function formatShortArTime(ms) {
+      if (!Number.isFinite(ms)) return '';
+      return new Intl.DateTimeFormat('es-AR', {
+        timeZone: 'America/Argentina/Cordoba',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(new Date(ms));
+    }
+
+    function parseCapAlertDoc(doc, fallbackTitle = '') {
+      const status = getXmlTagText(doc, 'status').toLowerCase();
+      if (status === 'test' || status === 'draft') return [];
+      const msgType = getXmlTagText(doc, 'msgType').toLowerCase();
+      if (msgType === 'cancel') return [];
+
+      const infos = getAllXmlTags(doc, 'info');
+      if (infos.length === 0) return [];
+
+      const esInfos = infos.filter((el) => {
+        const lang = getXmlTagText(el, 'language').toLowerCase();
+        return !lang || lang.startsWith('es');
+      });
+      const targetInfos = esInfos.length > 0 ? esInfos : [infos[0]];
+
+      const nowMs = Date.now();
+      const parsedAlerts = [];
+
+      for (const info of targetInfos) {
+        const expiresStr = getXmlTagText(info, 'expires');
+        const onsetStr = getXmlTagText(info, 'onset') || getXmlTagText(info, 'effective');
+        const expiresMs = expiresStr ? parseDateAr(expiresStr) : NaN;
+        const onsetMs = onsetStr ? parseDateAr(onsetStr) : nowMs;
+
+        if (Number.isFinite(expiresMs) && expiresMs < nowMs) continue;
+
+        const levelInfo = detectOfficialCapLevel(info, fallbackTitle);
+        if (!levelInfo) continue;
+
+        const eventName = getXmlTagText(info, 'event') || fallbackTitle || 'Alerta Meteorológica';
+        const headline = getXmlTagText(info, 'headline') || eventName;
+        const description = getXmlTagText(info, 'description') || '';
+        const mentionsHail = /granizo|piedra/i.test(`${headline} ${description}`);
+
+        const areas = getAllXmlTags(info, 'area').map((areaEl) => ({
+          desc: getXmlTagText(areaEl, 'areaDesc').toLowerCase(),
+          polygons: getAllXmlTags(areaEl, 'polygon').map((p) => parseCapPolygon(p.textContent)),
+          circles: getAllXmlTags(areaEl, 'circle').map((c) => parseCapCircle(c.textContent)).filter(Boolean),
+        }));
+
+        parsedAlerts.push({
+          ...levelInfo,
+          eventName,
+          headline,
+          description,
+          mentionsHail,
+          onsetMs: Number.isFinite(onsetMs) ? onsetMs : nowMs,
+          expiresMs: Number.isFinite(expiresMs) ? expiresMs : nowMs + 6 * 3600 * 1000,
+          areas,
+        });
+      }
+
+      return parsedAlerts;
+    }
+
+    async function mapWithConcurrency(items, limit, workerFn) {
+      const results = new Array(items.length);
+      let cursor = 0;
+      async function runner() {
+        while (cursor < items.length) {
+          const idx = cursor++;
+          try {
+            results[idx] = { status: 'fulfilled', value: await workerFn(items[idx], idx) };
+          } catch (reason) {
+            results[idx] = { status: 'rejected', reason };
+          }
+        }
+      }
+      const workers = Array.from({ length: Math.min(limit, items.length) }, runner);
+      await Promise.all(workers);
+      return results;
+    }
+
+    function resolveCapHref(rawHref) {
+      if (!rawHref) return '';
+      try {
+        return new URL(rawHref.trim(), CONFIG.SMN_CAP_FEED_URL).href;
+      } catch (e) {
+        return rawHref.trim();
+      }
+    }
+
+    async function fetchSmnCapAlertsByPoint() {
+      updateSmnStatusBadge('loading', 'Consultando feed oficial CAP del SMN...');
+      state.diagLogs = [];
+      const alertsByPoint = {};
+      const nowMs = Date.now();
+
+      try {
+        await detectLocalBridge();
+        const feedResult = await fetchSmnResource(CONFIG.SMN_CAP_FEED_URL, {
+          stageLabel: 'Índice AR.php',
+          allowRss2Json: true,
+          timeoutMs: 8000,
+          logEntries: state.diagLogs,
+        });
+
+        const candidateLinks = [];
+        const inlineAlerts = [];
+
+        if (feedResult.kind === 'rss2json') {
+          for (const item of feedResult.items) {
+            const title = item.title || '';
+            const summary = item.description || item.content || '';
+            const link = resolveCapHref(item.link || item.guid || '');
+            if (link && link !== CONFIG.SMN_CAP_FEED_URL && (link.toLowerCase().includes('.xml') || link.toLowerCase().includes('/cap/'))) {
+              candidateLinks.push({ href: link, title, summary });
+            } else {
+              const lower = `${title} ${summary}`.toLowerCase();
+              if (lower.includes('pedernera') || lower.includes('villa mercedes')) {
+                const lvl = lower.includes('roja') ? { level: 'red', severityNum: 3 } : lower.includes('naranja') ? { level: 'orange', severityNum: 2 } : { level: 'yellow', severityNum: 1 };
+                inlineAlerts.push({
+                  ...lvl,
+                  eventName: title || 'Alerta SMN',
+                  headline: title || 'Alerta SMN',
+                  description: summary,
+                  mentionsHail: /granizo|piedra/i.test(`${title} ${summary}`),
+                  onsetMs: nowMs,
+                  expiresMs: nowMs + 6 * 3600 * 1000,
+                  areas: [{ desc: lower, polygons: [], circles: [] }],
+                });
+              }
+            }
+          }
+        } else {
+          const feedDoc = feedResult.doc;
+          const rootName = (feedDoc.documentElement?.localName || '').toLowerCase();
+
+          if (rootName === 'alert') {
+            // El feed devolvió una alerta CAP directamente
+            inlineAlerts.push(...parseCapAlertDoc(feedDoc, ''));
+          } else {
+            const entries = rootName === 'rss' ? getAllXmlTags(feedDoc, 'item') : getAllXmlTags(feedDoc, 'entry');
+
+            for (const entry of entries) {
+              const title = getXmlTagText(entry, 'title');
+              const summary = getXmlTagText(entry, 'summary') || getXmlTagText(entry, 'description');
+              const msgType = getXmlTagText(entry, 'msgType').toLowerCase();
+              if (msgType === 'cancel') continue;
+
+              const expStr = getXmlTagText(entry, 'expires');
+              const expMs = expStr ? parseDateAr(expStr) : NaN;
+              if (Number.isFinite(expMs) && expMs < nowMs) continue;
+
+              let capHref = '';
+              const links = getAllXmlTags(entry, 'link');
+              for (const lk of links) {
+                const relAttr = (lk.getAttribute('rel') || '').toLowerCase();
+                if (relAttr === 'self' || relAttr === 'via') continue;
+                const rawHref = lk.getAttribute('href') || lk.textContent?.trim() || '';
+                if (!rawHref) continue;
+                const resolved = resolveCapHref(rawHref);
+                if (!resolved || resolved === CONFIG.SMN_CAP_FEED_URL) continue;
+                const typeAttr = (lk.getAttribute('type') || '').toLowerCase();
+                const lowerRes = resolved.toLowerCase();
+                if (typeAttr.includes('cap') || lowerRes.includes('.xml') || lowerRes.includes('/cap/')) {
+                  capHref = resolved;
+                  break;
+                }
+              }
+              if (!capHref) {
+                const idText = getXmlTagText(entry, 'id') || getXmlTagText(entry, 'guid');
+                if (idText && (idText.startsWith('http') || idText.toLowerCase().includes('.xml'))) {
+                  const resolvedId = resolveCapHref(idText);
+                  if (resolvedId && resolvedId !== CONFIG.SMN_CAP_FEED_URL) capHref = resolvedId;
+                }
+              }
+
+              const capLower = capHref.toLowerCase();
+              if (capHref && (capLower.includes('.xml') || (capLower.includes('/cap/') && capHref !== CONFIG.SMN_CAP_FEED_URL))) {
+                candidateLinks.push({ href: capHref, title, summary });
+              } else {
+                const areaDesc = `${getXmlTagText(entry, 'areaDesc')} ${summary} ${title}`.toLowerCase();
+                if (areaDesc.includes('pedernera') || areaDesc.includes('villa mercedes')) {
+                  const fakeLevel = detectOfficialCapLevel(entry, title);
+                  if (fakeLevel) {
+                    inlineAlerts.push({
+                      ...fakeLevel,
+                      eventName: title || 'Alerta SMN',
+                      headline: title || 'Alerta SMN',
+                      description: summary,
+                      mentionsHail: /granizo|piedra/i.test(`${title} ${summary}`),
+                      onsetMs: parseDateAr(getXmlTagText(entry, 'onset')) || nowMs,
+                      expiresMs: Number.isFinite(expMs) ? expMs : nowMs + 6 * 3600 * 1000,
+                      areas: [{ desc: areaDesc, polygons: [], circles: [] }],
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Limitar a 15 alertas más recientes y con concurrencia controlada (evita HTTP 429 en proxies)
+        const linksToFetch = candidateLinks.slice(0, 15);
+        const capResults = await mapWithConcurrency(linksToFetch, 3, async (item, i) => {
+          const capRes = await fetchSmnResource(item.href, {
+            stageLabel: `Alerta #${i + 1}`,
+            allowRss2Json: false,
+            timeoutMs: 6500,
+            logEntries: i < 4 ? state.diagLogs : null, // Registrar detalle de las primeras 4 para no llenar el modal
+          });
+          return parseCapAlertDoc(capRes.doc, item.title);
+        });
+
+        let capSucceeded = 0;
+        let capFailed = 0;
+        const allActiveAlerts = [...inlineAlerts];
+
+        for (const r of capResults) {
+          if (r.status === 'fulfilled' && Array.isArray(r.value)) {
+            capSucceeded++;
+            allActiveAlerts.push(...r.value);
+          } else {
+            capFailed++;
+          }
+        }
+
+        // Si había alertas en el índice pero TODAS fallaron al descargarse -> NO marcar falsamente "sin alerta"
+        if (linksToFetch.length > 0 && capSucceeded === 0 && inlineAlerts.length === 0) {
+          state.smnStatus = {
+            online: false,
+            partial: true,
+            via: feedResult.via,
+            activeCount: 0,
+            capErrors: capFailed,
+            error: `El índice respondió vía ${feedResult.via}, pero falló la lectura de los ${capFailed} archivos XML`,
+          };
+          updateSmnStatusBadge('partial', state.smnStatus.error);
+          return { online: false, alertsByPoint: {} };
+        }
+
+        // Cruzar cada alerta CAP con las 7 localidades
+        for (const pt of REGIONAL_POINTS) {
+          let bestAlert = null;
+
+          for (const alert of allActiveAlerts) {
+            let matchesPoint = false;
+
+            for (const area of alert.areas) {
+              if (area.polygons && area.polygons.length > 0) {
+                if (area.polygons.some((poly) => isPointInPolygon(pt.lat, pt.lon, poly))) {
+                  matchesPoint = true;
+                  break;
+                }
+              }
+              if (area.circles && area.circles.length > 0) {
+                if (area.circles.some((c) => haversineKm(pt.lat, pt.lon, c.lat, c.lon) <= c.radiusKm)) {
+                  matchesPoint = true;
+                  break;
+                }
+              }
+              if (pt.keywords.some((kw) => area.desc.includes(kw))) {
+                matchesPoint = true;
+                break;
+              }
+            }
+
+            if (matchesPoint) {
+              if (!bestAlert || alert.severityNum > bestAlert.severityNum) {
+                bestAlert = alert;
+              }
+            }
+          }
+
+          if (bestAlert) {
+            alertsByPoint[pt.id] = bestAlert;
+          }
+        }
+
+        const centerSmn = alertsByPoint['mercedes'] || null;
+        state.smnStatus = {
+          online: true,
+          partial: capFailed > 0,
+          via: feedResult.via,
+          activeCount: allActiveAlerts.length,
+          capErrors: capFailed,
+          error: '',
+        };
+
+        const detailMsg = centerSmn
+          ? `SMN conectado vía ${feedResult.via} · ${centerSmn.headline} (${formatShortArTime(centerSmn.onsetMs)} - ${formatShortArTime(centerSmn.expiresMs)})`
+          : `SMN conectado vía ${feedResult.via} · ${allActiveAlerts.length} alertas nacionales analizadas (sin alerta vigente para Villa Mercedes)`;
+
+        updateSmnStatusBadge('online', detailMsg, centerSmn?.level || null);
+        return { online: true, alertsByPoint };
+      } catch (err) {
+        console.warn('No se pudo leer el feed CAP del SMN:', err);
+        state.smnStatus = {
+          online: false,
+          partial: false,
+          via: '',
+          activeCount: 0,
+          capErrors: 0,
+          error: err?.message || 'Bloqueo CORS / Red',
+        };
+        updateSmnStatusBadge(
+          'offline',
+          `No se pudo conectar al feed oficial del SMN (${state.smnStatus.error}). Haz clic aquí para ver diagnóstico.`
+        );
+        return { online: false, alertsByPoint: {} };
+      } finally {
+        if (dom.smnDiagModal.classList.contains('flex')) {
+          renderDiagModal();
+        }
+      }
+    }
+
+    // ============================================================================
+    // HELPERS METEOROLÓGICOS Y MOTOR DE SEVERIDAD UNIFICADO
+    // ============================================================================
+    function getStartHourIndex(timeArray) {
+      if (!Array.isArray(timeArray) || timeArray.length === 0) return 0;
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'America/Argentina/Cordoba',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+      }).formatToParts(now);
+
+      const getP = (t) => parts.find((p) => p.type === t)?.value || '00';
+      const targetIsoHour = `${getP('year')}-${getP('month')}-${getP('day')}T${getP('hour')}`;
+      const idx = timeArray.findIndex((t) => t.startsWith(targetIsoHour));
+      return idx !== -1 ? idx : 0;
+    }
+
+    function getWeatherVisual(wmo, cloudCover, isNight) {
+      if (wmo === 96 || wmo === 99) {
+        return { icon: 'fa-cloud-bolt', color: 'text-red-500', label: 'Tormenta c/ Granizo' };
+      }
+      if (wmo === 95) {
+        return { icon: 'fa-cloud-bolt', color: 'text-amber-500', label: 'Tormenta Eléctrica' };
+      }
+      if ((wmo >= 61 && wmo <= 67) || (wmo >= 80 && wmo <= 82)) {
+        return { icon: 'fa-cloud-showers-heavy', color: 'text-sky-500', label: 'Lluvia' };
+      }
+      if (wmo >= 51 && wmo <= 57) {
+        return { icon: 'fa-cloud-rain', color: 'text-sky-400', label: 'Llovizna' };
+      }
+      if (cloudCover >= 75) {
+        return { icon: 'fa-cloud', color: 'text-slate-400', label: 'Nublado' };
+      }
+      if (cloudCover >= 30) {
+        return {
+          icon: isNight ? 'fa-cloud-moon' : 'fa-cloud-sun',
+          color: isNight ? 'text-indigo-400' : 'text-amber-400',
+          label: 'Parc. Nublado',
+        };
+      }
+      return {
+        icon: isNight ? 'fa-moon' : 'fa-sun',
+        color: isNight ? 'text-indigo-400' : 'text-amber-500',
+        label: 'Despejado',
+      };
+    }
+
+    function buildPoint12Hours(hourly) {
+      const times = hourly?.time || [];
+      const startIdx = getStartHourIndex(times);
+      const next12 = [];
+
+      for (let offset = 0; offset < 12; offset++) {
+        const i = startIdx + offset;
+        if (i >= times.length) break;
+
+        const num = (key, def = 0) => {
+          const v = hourly[key]?.[i];
+          return v === null || v === undefined ? def : Number(v);
+        };
+
+        const ecmwfProb = num('precipitation_probability_ecmwf_ifs025', num('precipitation_probability', 0));
+        const gfsProb = num('precipitation_probability_gfs_seamless', ecmwfProb);
+        const iconProb = num('precipitation_probability_icon_seamless', ecmwfProb);
+        const avgProb = Math.round(((ecmwfProb + gfsProb + iconProb) / 3) * 10) / 10;
+
+        const temp = Math.round(num('temperature_2m_ecmwf_ifs025', num('temperature_2m_gfs_seamless', 22)) * 10) / 10;
+        const cloud = Math.round(
+          (num('cloud_cover_ecmwf_ifs025', 0) + num('cloud_cover_gfs_seamless', 0) + num('cloud_cover_icon_seamless', 0)) / 3
+        );
+
+        const precip = Math.max(
+          num('precipitation_ecmwf_ifs025', 0),
+          num('precipitation_gfs_seamless', 0),
+          num('precipitation_icon_seamless', 0)
+        );
+        const wmo = Math.max(
+          num('weather_code_ecmwf_ifs025', 0),
+          num('weather_code_gfs_seamless', 0),
+          num('weather_code_icon_seamless', 0)
+        );
+        const cape = Math.round(
+          Math.max(
+            num('cape_ecmwf_ifs025', 0),
+            num('cape_gfs_seamless', 0),
+            num('cape_icon_seamless', 0)
+          )
+        );
+
+        const isoTime = times[i];
+        const timestampMs = Date.parse(`${isoTime}:00-03:00`);
+        const rawHour = isoTime.slice(11, 16);
+        const hourInt = parseInt(rawHour.slice(0, 2), 10);
+        const nextHourInt = (hourInt + 1) % 24;
+        const endHourLabel = `${String(nextHourInt).padStart(2, '0')}:00`;
+        const isNight = hourInt >= 20 || hourInt < 6;
+
+        next12.push({
+          isoTime,
+          timestampMs,
+          rawHour,
+          endHourLabel,
+          timeLabel: offset === 0 ? 'Ahora' : rawHour,
+          temp,
+          cloud,
+          ecmwfProb: Math.round(ecmwfProb),
+          gfsProb: Math.round(gfsProb),
+          iconProb: Math.round(iconProb),
+          rainProb: Math.round(avgProb),
+          avgProbExact: avgProb,
+          precip,
+          wmo,
+          cape,
+          visual: getWeatherVisual(wmo, cloud, isNight),
+        });
+      }
+      return next12;
+    }
+
+    function evaluateHourSeverityCalibrated(h) {
+      if (
+        ((h.wmo === 96 || h.wmo === 99) && h.avgProbExact >= 50) ||
+        (h.cape >= 1800 && h.avgProbExact >= 60 && h.precip >= 6)
+      ) {
+        return 3;
+      }
+      if (
+        (h.precip >= 8 && h.avgProbExact >= 55) ||
+        (h.cape >= 1300 && h.avgProbExact >= 55 && h.precip >= 2) ||
+        (h.wmo === 95 && h.avgProbExact >= 65)
+      ) {
+        return 2;
+      }
+      if (
+        (h.wmo >= 95 && h.avgProbExact >= 25) ||
+        h.avgProbExact >= 55 ||
+        (h.precip >= 2.5 && h.avgProbExact >= 35) ||
+        (h.cape >= 1000 && h.avgProbExact >= 35)
+      ) {
+        return 1;
+      }
+      return 0;
+    }
+
+    function evaluatePointAlertUnified(hours12, smnAlert) {
+      let maxSeverity = 0;
+      let modelMaxSeverity = 0;
+      const flaggedSet = new Set();
+
+      hours12.forEach((h, idx) => {
+        const hourSev = evaluateHourSeverityCalibrated(h);
+        if (hourSev > 0) {
+          flaggedSet.add(idx);
+          if (hourSev > modelMaxSeverity) modelMaxSeverity = hourSev;
+          if (hourSev > maxSeverity) maxSeverity = hourSev;
+        }
+      });
+
+      let smnApplied = false;
+      if (smnAlert) {
+        smnApplied = true;
+        const smnSev = smnAlert.severityNum || (smnAlert.level === 'red' ? 3 : smnAlert.level === 'orange' ? 2 : 1);
+        if (smnSev > maxSeverity) maxSeverity = smnSev;
+
+        let matchedByTime = false;
+        hours12.forEach((h, idx) => {
+          if (!Number.isFinite(h.timestampMs)) return;
+          const hourStart = h.timestampMs;
+          const hourEnd = h.timestampMs + 3600 * 1000;
+          if (hourEnd > smnAlert.onsetMs && hourStart < smnAlert.expiresMs) {
+            flaggedSet.add(idx);
+            matchedByTime = true;
+          }
+        });
+
+        if (!matchedByTime && flaggedSet.size === 0 && hours12.length > 0) {
+          flaggedSet.add(0);
+          if (hours12.length > 1) flaggedSet.add(1);
+          if (hours12.length > 2) flaggedSet.add(2);
+        }
+      }
+
+      if (maxSeverity === 0 || flaggedSet.size === 0) {
+        return null;
+      }
+
+      const flaggedIndices = Array.from(flaggedSet).sort((a, b) => a - b);
+      const startIdx = flaggedIndices[0];
+      const endIdx = flaggedIndices[flaggedIndices.length - 1];
+
+      const mentionsHail = Boolean(smnAlert?.mentionsHail) || maxSeverity === 3;
+
+      const levelMap = {
+        3: {
+          level: 'red',
+          title: smnAlert ? `SMN · ${smnAlert.headline.toUpperCase()}` : 'ALERTA ROJA: GRANIZO / TORMENTA SEVERA',
+          shortStatus: 'Alerta Roja: Granizo',
+          cardAlertLabel: 'Alerta Roja',
+          hailLabel: 'Riesgo alto / caída de piedra',
+        },
+        2: {
+          level: 'orange',
+          title: smnAlert ? `SMN · ${smnAlert.headline.toUpperCase()}` : 'ALERTA NARANJA: TORMENTAS FUERTES / LLUVIAS INTENSAS',
+          shortStatus: 'Alerta Naranja: Tormentas Fuertes',
+          cardAlertLabel: 'Alerta Naranja',
+          hailLabel: mentionsHail ? 'Posible caída de piedra (SMN)' : 'Tormenta fuerte (sin piedra)',
+        },
+        1: {
+          level: 'yellow',
+          title: smnAlert ? `SMN · ${smnAlert.headline.toUpperCase()}` : 'ALERTA AMARILLA: LLUVIAS / TORMENTAS AISLADAS',
+          shortStatus: 'Alerta Amarilla: Tormenta',
+          cardAlertLabel: 'Alerta Amarilla',
+          hailLabel: mentionsHail ? 'Ocasional caída de piedra (SMN)' : 'Sin caída de piedra',
+        },
+      };
+
+      const startTime =
+        smnAlert && Number.isFinite(smnAlert.onsetMs) && modelMaxSeverity < (smnAlert.severityNum || 0)
+          ? formatShortArTime(smnAlert.onsetMs)
+          : hours12[startIdx].timeLabel === 'Ahora'
+          ? hours12[startIdx].rawHour
+          : hours12[startIdx].timeLabel;
+
+      const endTime =
+        smnAlert && Number.isFinite(smnAlert.expiresMs) && modelMaxSeverity < (smnAlert.severityNum || 0)
+          ? formatShortArTime(smnAlert.expiresMs)
+          : hours12[endIdx].endHourLabel;
+
+      const sourceLabel =
+        smnApplied && modelMaxSeverity > 0
+          ? 'Fuente: SMN Oficial + Modelos'
+          : smnApplied
+          ? 'Fuente: SMN Oficial (CAP)'
+          : 'Fuente: Modelos (ECMWF/GFS/ICON)';
+
+      return {
+        ...levelMap[maxSeverity],
+        startIdx,
+        endIdx,
+        windowText: `${startTime} - ${endTime}`,
+        sourceLabel,
+        mentionsHail,
+      };
+    }
+
+    // ============================================================================
+    // RENDERIZADO DE PRÓXIMAS 12 HORAS + CORCHETE DE ALERTA
+    // ============================================================================
+    function render12HourForecast() {
+      if (state.hourly12.length === 0) {
+        dom.bracketTrack.innerHTML = '';
+        dom.hourlyColumns.innerHTML = `
+          <div class="col-span-12 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            Cargando pronóstico horario de las próximas 12 horas...
+          </div>
+        `;
+        return;
+      }
+
+      const activeAlert = state.detectedAlert;
+
+      if (!activeAlert) {
+        dom.bracketTrack.innerHTML = `
+          <div class="col-span-12 flex items-center justify-center py-1 px-3 rounded-lg bg-slate-200/70 dark:bg-slate-800 border border-slate-300/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold">
+            No hay alertas en las próximas 12 horas
+          </div>
+        `;
+      } else {
+        const spanCols = activeAlert.endIdx - activeAlert.startIdx + 1;
+        const startCol = activeAlert.startIdx + 1;
+
+        const palette = {
+          red: {
+            text: 'text-[#ef4444]',
+            bg: 'bg-[#ef4444]/10 dark:bg-[#ef4444]/20',
+            border: 'border-[#ef4444]',
+          },
+          orange: {
+            text: 'text-[#f97316]',
+            bg: 'bg-[#f97316]/10 dark:bg-[#f97316]/20',
+            border: 'border-[#f97316]',
+          },
+          yellow: {
+            text: 'text-yellow-700 dark:text-[#eab308]',
+            bg: 'bg-[#eab308]/15 dark:bg-[#eab308]/20',
+            border: 'border-[#eab308]',
+          },
+        }[activeAlert.level];
+
+        const safeTitle = escapeHtml(activeAlert.title);
+        const safeWin = escapeHtml(activeAlert.windowText);
+
+        dom.bracketTrack.innerHTML = `
+          <div style="grid-column: ${startCol} / span ${spanCols};" class="flex flex-col items-stretch justify-end">
+            <div class="text-center px-2 py-1 rounded-t-md ${palette.bg} ${palette.text} font-bold text-[11px] tracking-tight truncate border-t-2 border-x-2 ${palette.border}" title="${safeTitle} (${safeWin})">
+              ⚠️ ${safeTitle} (${safeWin})
+            </div>
+            <div class="flex justify-between h-2 border-x-2 ${palette.border}">
+              <span class="w-1.5 h-2 border-b-2 ${palette.border}"></span>
+              <span class="w-1.5 h-2 border-b-2 ${palette.border}"></span>
+            </div>
+          </div>
+        `;
+      }
+
+      dom.hourlyColumns.innerHTML = state.hourly12
+        .map((h, idx) => {
+          const isInsideAlert = activeAlert && idx >= activeAlert.startIdx && idx <= activeAlert.endIdx;
+          const isAlertStart = activeAlert && idx === activeAlert.startIdx;
+          const isAlertEnd = activeAlert && idx === activeAlert.endIdx;
+
+          let cardHighlight =
+            'bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80';
+
+          if (isInsideAlert) {
+            if (activeAlert.level === 'red') {
+              cardHighlight =
+                'bg-[#ef4444]/10 dark:bg-[#ef4444]/20 border-y-2 border-[#ef4444] ' +
+                (isAlertStart ? 'border-l-2 ' : 'border-l border-l-[#ef4444]/30 ') +
+                (isAlertEnd ? 'border-r-2 ' : 'border-r border-r-[#ef4444]/30 ');
+            } else if (activeAlert.level === 'orange') {
+              cardHighlight =
+                'bg-[#f97316]/10 dark:bg-[#f97316]/20 border-y-2 border-[#f97316] ' +
+                (isAlertStart ? 'border-l-2 ' : 'border-l border-l-[#f97316]/30 ') +
+                (isAlertEnd ? 'border-r-2 ' : 'border-r border-r-[#f97316]/30 ');
+            } else {
+              cardHighlight =
+                'bg-[#eab308]/15 dark:bg-[#eab308]/20 border-y-2 border-[#eab308] ' +
+                (isAlertStart ? 'border-l-2 ' : 'border-l border-l-[#eab308]/30 ') +
+                (isAlertEnd ? 'border-r-2 ' : 'border-r border-r-[#eab308]/30 ');
+            }
+          }
+
+          return `
+            <div class="rounded-xl p-2.5 flex flex-col items-center justify-between gap-2.5 transition-all ${cardHighlight}">
+              <div class="text-center w-full">
+                <div class="text-xs font-bold font-mono ${idx === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}">
+                  ${h.timeLabel}
+                </div>
+                <div class="my-2 text-xl ${h.visual.color}" title="${escapeHtml(h.visual.label)}">
+                  <i class="fa-solid ${h.visual.icon}"></i>
+                </div>
+              </div>
+
+              <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 dark:text-white leading-none">
+                ${h.temp}°
+              </div>
+
+              <div class="w-full space-y-1 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  <span><i class="fa-solid fa-cloud text-slate-400"></i></span>
+                  <span class="font-semibold">${h.cloud}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-slate-500 dark:bg-slate-400 rounded-full" style="width: ${h.cloud}%"></div>
+                </div>
+              </div>
+
+              <div class="w-full space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-mono text-sky-700 dark:text-sky-300">
+                  <span><i class="fa-solid fa-droplet text-sky-500"></i></span>
+                  <span class="font-bold">${h.rainProb}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-sky-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-sky-500 rounded-full" style="width: ${h.rainProb}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      updateAlertKpi(activeAlert);
+    }
+
+    function updateAlertKpi(activeAlert) {
+      dom.kpiAlertCard.className = 'border rounded-xl p-5 flex items-center justify-between transition-colors ';
+      if (!activeAlert) {
+        dom.kpiAlertCard.className += 'bg-slate-200/80 dark:bg-slate-800 border-slate-300 dark:border-slate-700';
+        dom.kpiAlertStatus.textContent = 'No Hay Alerta';
+        dom.kpiAlertStatus.className = 'text-lg sm:text-xl font-extrabold text-slate-700 dark:text-slate-200 truncate';
+        dom.kpiAlertWindow.classList.add('hidden');
+        dom.kpiAlertSource.classList.add('hidden');
+        dom.kpiAlertIconBox.className = 'w-11 h-11 rounded-xl bg-slate-300/80 dark:bg-slate-700 border border-slate-400/40 dark:border-slate-600 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0';
+        dom.kpiAlertIcon.className = 'fa-solid fa-shield-halved text-lg';
+      } else if (activeAlert.level === 'red') {
+        dom.kpiAlertCard.className += 'bg-[#ef4444]/10 dark:bg-[#ef4444]/20 border-[#ef4444]';
+        dom.kpiAlertStatus.textContent = activeAlert.shortStatus;
+        dom.kpiAlertStatus.className = 'text-lg sm:text-xl font-extrabold text-[#ef4444] truncate';
+        dom.kpiAlertWindow.textContent = `Vigencia: ${activeAlert.windowText}`;
+        dom.kpiAlertWindow.classList.remove('hidden');
+        dom.kpiAlertSource.textContent = activeAlert.sourceLabel;
+        dom.kpiAlertSource.classList.remove('hidden');
+        dom.kpiAlertIconBox.className = 'w-11 h-11 rounded-xl bg-[#ef4444]/20 border border-[#ef4444] text-[#ef4444] flex items-center justify-center shrink-0 animate-pulse';
+        dom.kpiAlertIcon.className = 'fa-solid fa-cloud-bolt text-lg';
+      } else if (activeAlert.level === 'orange') {
+        dom.kpiAlertCard.className += 'bg-[#f97316]/10 dark:bg-[#f97316]/20 border-[#f97316]';
+        dom.kpiAlertStatus.textContent = activeAlert.shortStatus;
+        dom.kpiAlertStatus.className = 'text-lg sm:text-xl font-extrabold text-[#f97316] truncate';
+        dom.kpiAlertWindow.textContent = `Vigencia: ${activeAlert.windowText}`;
+        dom.kpiAlertWindow.classList.remove('hidden');
+        dom.kpiAlertSource.textContent = activeAlert.sourceLabel;
+        dom.kpiAlertSource.classList.remove('hidden');
+        dom.kpiAlertIconBox.className = 'w-11 h-11 rounded-xl bg-[#f97316]/20 border border-[#f97316] text-[#f97316] flex items-center justify-center shrink-0';
+        dom.kpiAlertIcon.className = 'fa-solid fa-triangle-exclamation text-lg';
+      } else {
+        dom.kpiAlertCard.className += 'bg-[#eab308]/15 dark:bg-[#eab308]/20 border-[#eab308]';
+        dom.kpiAlertStatus.textContent = activeAlert.shortStatus;
+        dom.kpiAlertStatus.className = 'text-lg sm:text-xl font-extrabold text-yellow-700 dark:text-[#eab308] truncate';
+        dom.kpiAlertWindow.textContent = `Vigencia: ${activeAlert.windowText}`;
+        dom.kpiAlertWindow.classList.remove('hidden');
+        dom.kpiAlertSource.textContent = activeAlert.sourceLabel;
+        dom.kpiAlertSource.classList.remove('hidden');
+        dom.kpiAlertIconBox.className = 'w-11 h-11 rounded-xl bg-[#eab308]/20 border border-[#eab308] text-yellow-700 dark:text-[#eab308] flex items-center justify-center shrink-0';
+        dom.kpiAlertIcon.className = 'fa-solid fa-bolt text-lg';
+      }
+    }
+
+    function renderRegionalCompassTables() {
+      dom.regionalCompassGrid.innerHTML = REGIONAL_POINTS.map((pt) => {
+        const info = state.regionalStatus.find((s) => s.id === pt.id) || {
+          level: 'none',
+          alertLabel: 'Sin alerta',
+          hailLabel: 'Sin caída de piedra',
+          mentionsHail: false,
+        };
+
+        const cardBorder =
+          info.level === 'red'
+            ? 'border-[#ef4444] bg-[#ef4444]/5 dark:bg-[#ef4444]/10'
+            : info.level === 'orange'
+            ? 'border-[#f97316] bg-[#f97316]/5 dark:bg-[#f97316]/10'
+            : info.level === 'yellow'
+            ? 'border-[#eab308] bg-[#eab308]/10 dark:bg-[#eab308]/10'
+            : pt.isCenter
+            ? 'border-emerald-500/60 bg-white dark:bg-[#0f172a]'
+            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0f172a]';
+
+        const statusBadge =
+          info.level === 'red'
+            ? 'bg-[#ef4444] text-white'
+            : info.level === 'orange'
+            ? 'bg-[#f97316] text-white'
+            : info.level === 'yellow'
+            ? 'bg-[#eab308] text-slate-950'
+            : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+
+        const hailTextClass =
+          info.level === 'red'
+            ? 'text-[#ef4444] font-bold'
+            : info.mentionsHail
+            ? 'text-amber-700 dark:text-amber-400 font-semibold'
+            : 'text-slate-600 dark:text-slate-400';
+
+        return `
+          <div class="${pt.gridPos} rounded-xl border ${cardBorder} overflow-hidden shadow-sm transition-colors">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-700/80 bg-slate-100/80 dark:bg-slate-800/80">
+                  <th class="px-4 py-2.5 text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                    ${escapeHtml(pt.name)}
+                  </th>
+                  <th class="px-4 py-2.5 text-right text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    ${escapeHtml(pt.cardinal)}
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+                <tr>
+                  <td class="px-4 py-2.5 font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    Alerta
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <span class="inline-block px-2.5 py-1 rounded-md text-xs font-bold leading-normal ${statusBadge}">
+                      ${escapeHtml(info.alertLabel)}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-2.5 font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    Granizo / Piedra
+                  </td>
+                  <td class="px-4 py-2.5 text-right leading-relaxed ${hailTextClass}">
+                    ${escapeHtml(info.hailLabel)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ============================================================================
+    // RECOLECCIÓN UNIFICADA DE DATOS METEOROLÓGICOS
+    // ============================================================================
+    async function fetchWeatherData(triggerSource = 'Manual') {
+      if (state.isFetching) return;
+      state.isFetching = true;
+
+      dom.btnFetchNow.disabled = true;
+      dom.fetchIcon.classList.add('fa-spin');
+      dom.fetchBtnText.textContent = 'Consultando...';
+
+      try {
+        const regLats = REGIONAL_POINTS.map((p) => p.lat).join(',');
+        const regLons = REGIONAL_POINTS.map((p) => p.lon).join(',');
+
+        const unifiedUrl = `https://api.open-meteo.com/v1/forecast?latitude=${regLats}&longitude=${regLons}&hourly=temperature_2m,cloud_cover,precipitation_probability,precipitation,weather_code,cape&models=ecmwf_ifs025,gfs_seamless,icon_seamless&timezone=America/Argentina/Cordoba&forecast_days=2`;
+
+        const [omRes, smnResult] = await Promise.all([
+          fetch(unifiedUrl),
+          fetchSmnCapAlertsByPoint(),
+        ]);
+
+        if (!omRes.ok) throw new Error(`HTTP ${omRes.status}`);
+        const rawList = await omRes.json();
+        const pointsDataList = Array.isArray(rawList) ? rawList : [rawList];
+        const smnByPoint = smnResult?.alertsByPoint || {};
+
+        const centerIdx = REGIONAL_POINTS.findIndex((p) => p.isCenter);
+        const centerHourly = pointsDataList[centerIdx]?.hourly || {};
+        const next12Center = buildPoint12Hours(centerHourly);
+        const centerAlert = evaluatePointAlertUnified(next12Center, smnByPoint['mercedes'] || null);
+
+        state.regionalStatus = REGIONAL_POINTS.map((pt, idx) => {
+          if (pt.isCenter) {
+            if (!centerAlert) {
+              return { id: pt.id, level: 'none', alertLabel: 'Sin alerta', hailLabel: 'Sin caída de piedra', mentionsHail: false };
+            }
+            return {
+              id: pt.id,
+              level: centerAlert.level,
+              alertLabel: centerAlert.cardAlertLabel,
+              hailLabel: centerAlert.hailLabel,
+              mentionsHail: centerAlert.mentionsHail,
+            };
+          }
+
+          const ptHours12 = buildPoint12Hours(pointsDataList[idx]?.hourly || {});
+          const ptAlert = evaluatePointAlertUnified(ptHours12, smnByPoint[pt.id] || null);
+
+          if (!ptAlert) {
+            return { id: pt.id, level: 'none', alertLabel: 'Sin alerta', hailLabel: 'Sin caída de piedra', mentionsHail: false };
+          }
+          return {
+            id: pt.id,
+            level: ptAlert.level,
+            alertLabel: ptAlert.cardAlertLabel,
+            hailLabel: ptAlert.hailLabel,
+            mentionsHail: ptAlert.mentionsHail,
+          };
+        });
+
+        state.hourly12 = next12Center;
+        state.detectedAlert = centerAlert;
+
+        const current = next12Center[0];
+
+        dom.kpiRainAvg.textContent = `${current.avgProbExact.toFixed(1)}%`;
+        dom.kpiRainModels.textContent = `E:${current.ecmwfProb}% · G:${current.gfsProb}% · I:${current.iconProb}%`;
+        dom.kpiTempNow.textContent = `${current.temp.toFixed(1)}°C`;
+        dom.kpiCloudNow.innerHTML = `<i class="fa-solid fa-cloud text-slate-400"></i> ${current.cloud}%`;
+        dom.kpiWeatherIcon.className = `fa-solid ${current.visual.icon} text-lg`;
+
+        const nowFormatted = new Intl.DateTimeFormat('es-AR', {
+          timeZone: 'America/Argentina/Cordoba',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }).format(new Date());
+
+        dom.lastSyncBadge.textContent = `Última lectura: ${nowFormatted.split(',')[1]?.trim() || nowFormatted}`;
+
+        render12HourForecast();
+        renderRegionalCompassTables();
+
+        const newRow = {
+          id: Date.now(),
+          timestamp: `${nowFormatted} (${triggerSource})`,
+          ecmwf: current.ecmwfProb,
+          gfs: current.gfsProb,
+          icon: current.iconProb,
+          avgRain: current.avgProbExact,
+          tempCloud: `${current.temp.toFixed(1)}°C · ${current.cloud}% nub.`,
+          alertLevel: centerAlert ? centerAlert.level : 'none',
+          alertStatus: centerAlert ? centerAlert.shortStatus : 'No Hay Alerta',
+          alertWindow: centerAlert ? centerAlert.windowText : '—',
+        };
+
+        state.records.unshift(newRow);
+        saveRecords();
+        renderExcelTable();
+
+        if (centerAlert && centerAlert.level === 'red') {
+          showToast(`¡${centerAlert.shortStatus}! Ventana ${centerAlert.windowText}`, 'danger');
+        } else if (triggerSource === 'Manual') {
+          showToast(`Datos actualizados (${current.avgProbExact.toFixed(1)}% prob. lluvia)`, 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Error al consultar los datos meteorológicos.', 'danger');
+      } finally {
+        state.isFetching = false;
+        dom.btnFetchNow.disabled = false;
+        dom.fetchIcon.classList.remove('fa-spin');
+        dom.fetchBtnText.textContent = 'Consultar Ahora';
+      }
+    }
+
+    // ============================================================================
+    // TABLA INTERACTIVA ESTILO HOJA DE CÁLCULO EXCEL
+    // ============================================================================
+    function getFilteredRecords() {
+      return state.records.filter((r) => {
+        if (state.filter === 'alerts' && r.alertLevel === 'none') return false;
+        if (state.filter === 'rain50' && r.avgRain < 50) return false;
+        if (state.searchQuery.trim() !== '') {
+          const q = state.searchQuery.toLowerCase();
+          const text = `${r.timestamp} ${r.avgRain}% ${r.tempCloud} ${r.alertStatus} ${r.alertWindow}`.toLowerCase();
+          if (!text.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getRainCellClasses(pct) {
+      if (pct >= 75) return 'cond-cell !bg-sky-600 !text-white font-bold';
+      if (pct >= 50) return 'cond-cell !bg-sky-200 dark:!bg-sky-900/70 !text-sky-950 dark:!text-sky-100 font-bold';
+      if (pct >= 25) return 'cond-cell !bg-sky-50 dark:!bg-sky-950/50 !text-sky-900 dark:!text-sky-200 font-semibold';
+      return 'font-medium';
+    }
+
+    function getAlertCellClasses(level) {
+      if (level === 'red') return 'cond-cell !bg-[#ef4444] !text-white font-bold';
+      if (level === 'orange') return 'cond-cell !bg-[#f97316] !text-white font-bold';
+      if (level === 'yellow') return 'cond-cell !bg-[#eab308] !text-slate-950 font-bold';
+      return 'cond-cell !bg-slate-100 dark:!bg-slate-800/80 !text-slate-700 dark:!text-slate-300 font-medium';
+    }
+
+    function renderExcelTable() {
+      const allCount = state.records.length;
+      const alertCount = state.records.filter((r) => r.alertLevel !== 'none').length;
+      const rain50Count = state.records.filter((r) => r.avgRain >= 50).length;
+
+      dom.countAll.textContent = allCount;
+      dom.countAlerts.textContent = alertCount;
+      dom.countRain50.textContent = rain50Count;
+
+      const rows = getFilteredRecords();
+      dom.sheetFooterStats.textContent = `Mostrando ${rows.length} de ${allCount} filas`;
+
+      if (rows.length === 0) {
+        dom.sheetBody.innerHTML = `
+          <tr>
+            <td colspan="9" class="text-center py-10 text-slate-500 dark:text-slate-400">
+              No hay registros para mostrar. Presiona <strong>Consultar Ahora</strong> para registrar datos.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      dom.sheetBody.innerHTML = rows
+        .map((rec, rIdx) => {
+          const rowNumber = rIdx + 1;
+          const formulaAvg = `=PROMEDIO(B${rowNumber}:D${rowNumber}) -> (${rec.ecmwf}% + ${rec.gfs}% + ${rec.icon}%) / 3 = ${rec.avgRain.toFixed(1)}%`;
+
+          return `
+            <tr data-ridx="${rIdx}">
+              <td class="excel-row-header">${rowNumber}</td>
+              <td class="font-mono text-xs whitespace-nowrap" data-cidx="0" data-fx="${escapeHtml(rec.timestamp)}">${escapeHtml(rec.timestamp)}</td>
+              <td class="font-mono text-right" data-cidx="1" data-fx="ECMWF: ${rec.ecmwf}%">${rec.ecmwf}%</td>
+              <td class="font-mono text-right" data-cidx="2" data-fx="GFS: ${rec.gfs}%">${rec.gfs}%</td>
+              <td class="font-mono text-right" data-cidx="3" data-fx="ICON: ${rec.icon}%">${rec.icon}%</td>
+              <td class="font-mono text-right ${getRainCellClasses(rec.avgRain)}" data-cidx="4" data-fx="${escapeHtml(formulaAvg)}">${rec.avgRain.toFixed(1)}%</td>
+              <td class="font-mono text-xs whitespace-nowrap" data-cidx="5" data-fx="${escapeHtml(rec.tempCloud)}">${escapeHtml(rec.tempCloud)}</td>
+              <td class="whitespace-nowrap ${getAlertCellClasses(rec.alertLevel)}" data-cidx="6" data-fx="Estado: ${escapeHtml(rec.alertStatus)}">${escapeHtml(rec.alertStatus)}</td>
+              <td class="font-mono text-xs whitespace-nowrap" data-cidx="7" data-fx="Ventana de vigencia: ${escapeHtml(rec.alertWindow)}">${escapeHtml(rec.alertWindow)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      selectCellByCoords(state.selectedCoord.row, state.selectedCoord.col, false);
+    }
+
+    function selectCellByCoords(rowIdx, colIdx, scrollIntoView = true) {
+      const trs = dom.sheetBody.querySelectorAll('tr[data-ridx]');
+      if (trs.length === 0) return;
+
+      const safeRow = Math.max(0, Math.min(rowIdx, trs.length - 1));
+      const safeCol = Math.max(0, Math.min(colIdx, COLS.length - 1));
+      state.selectedCoord = { row: safeRow, col: safeCol };
+
+      dom.sheetBody.querySelectorAll('.excel-cell-selected').forEach((el) => el.classList.remove('excel-cell-selected'));
+
+      const targetTd = trs[safeRow]?.querySelector(`td[data-cidx="${safeCol}"]`);
+      if (!targetTd) return;
+
+      targetTd.classList.add('excel-cell-selected');
+      dom.excelCellRef.textContent = `${COLS[safeCol]}${safeRow + 1}`;
+      dom.excelFormulaBar.textContent = targetTd.dataset.fx || targetTd.textContent.trim();
+
+      if (scrollIntoView) {
+        targetTd.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    dom.sheetBody.addEventListener('click', (e) => {
+      const td = e.target.closest('td[data-cidx]');
+      if (!td) return;
+      const rIdx = parseInt(td.parentElement.dataset.ridx, 10);
+      const cIdx = parseInt(td.dataset.cidx, 10);
+      selectCellByCoords(rIdx, cIdx, false);
+    });
+
+    dom.excelTable.addEventListener('keydown', (e) => {
+      const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+
+      let { row, col } = state.selectedCoord;
+      if (e.key === 'ArrowUp') row -= 1;
+      if (e.key === 'ArrowDown') row += 1;
+      if (e.key === 'ArrowLeft') col -= 1;
+      if (e.key === 'ArrowRight' || e.key === 'Tab') col += 1;
+
+      selectCellByCoords(row, col, true);
+    });
+
+    // ============================================================================
+    // EXPORTAR CSV Y COPIAR PARA EXCEL (TSV)
+    // ============================================================================
+    function exportToCsv() {
+      const rows = getFilteredRecords();
+      if (rows.length === 0) {
+        showToast('No hay datos para exportar.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'Fecha y Hora',
+        'ECMWF (%)',
+        'GFS (%)',
+        'ICON (%)',
+        'Promedio Lluvia (%)',
+        'Temp / Nubosidad',
+        'Estado Alerta / Granizo',
+        'Ventana Vigencia',
+      ];
+
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csvLines = [headers.join(';')];
+
+      rows.forEach((r) => {
+        csvLines.push(
+          [
+            esc(r.timestamp),
+            r.ecmwf,
+            r.gfs,
+            r.icon,
+            String(r.avgRain.toFixed(1)).replace('.', ','),
+            esc(r.tempCloud),
+            esc(r.alertStatus),
+            esc(r.alertWindow),
+          ].join(';')
+        );
+      });
+
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Registro_Meteorologico_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV exportado correctamente.', 'success');
+    }
+
+    function copyTextFallback(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg, 'success'),
+          () => execCopyFallback(text, successMsg)
+        );
+        return;
+      }
+      execCopyFallback(text, successMsg);
+    }
+
+    function execCopyFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('No se pudo copiar al portapapeles.', 'warning');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+
+    function copyForExcel() {
+      const rows = getFilteredRecords();
+      if (rows.length === 0) {
+        showToast('No hay datos para copiar.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'Fecha y Hora',
+        'ECMWF (%)',
+        'GFS (%)',
+        'ICON (%)',
+        'Promedio Lluvia (%)',
+        'Temp / Nubosidad',
+        'Estado Alerta / Granizo',
+        'Ventana Vigencia',
+      ];
+
+      const lines = [headers.join('\t')];
+      rows.forEach((r) => {
+        lines.push(
+          [
+            r.timestamp,
+            r.ecmwf,
+            r.gfs,
+            r.icon,
+            String(r.avgRain.toFixed(1)).replace('.', ','),
+            r.tempCloud,
+            r.alertStatus,
+            r.alertWindow,
+          ].join('\t')
+        );
+      });
+
+      copyTextFallback(lines.join('\n'), 'Copiado al portapapeles. Pega en Excel con Ctrl+V.');
+    }
+
+    // ============================================================================
+    // EVENTOS DE INTERFAZ
+    // ============================================================================
+    dom.btnThemeToggle.addEventListener('click', () => {
+      applyTheme(state.theme === 'light' ? 'dark' : 'light');
+    });
+
+    dom.btnFetchNow.addEventListener('click', () => fetchWeatherData('Manual'));
+
+    // Modal Diagnóstico SMN
+    dom.smnStatusBadge.addEventListener('click', openDiagModal);
+    dom.btnCloseDiag.addEventListener('click', closeDiagModal);
+    dom.btnCloseDiagFooter.addEventListener('click', closeDiagModal);
+    dom.smnDiagModal.addEventListener('click', (e) => {
+      if (e.target === dom.smnDiagModal) closeDiagModal();
+    });
+
+    dom.btnSaveProxy.addEventListener('click', () => {
+      const val = dom.inputCustomProxy.value.trim();
+      if (val && !/^https?:\/\//i.test(val)) {
+        showToast('La URL del proxy/worker debe empezar con http:// o https://', 'warning');
+        return;
+      }
+      try {
+        localStorage.setItem(CONFIG.STORAGE_KEY_PROXY, val);
+      } catch (e) {}
+      state.preferredProxyName = null;
+      showToast(val ? 'Proxy guardado. Probando conexión SMN...' : 'Proxy eliminado.', 'info');
+      fetchWeatherData('Proxy');
+    });
+
+    dom.btnClearProxy.addEventListener('click', () => {
+      dom.inputCustomProxy.value = '';
+      try {
+        localStorage.removeItem(CONFIG.STORAGE_KEY_PROXY);
+      } catch (e) {}
+      state.preferredProxyName = null;
+      showToast('Proxy personalizado borrado.', 'info');
+    });
+
+    dom.btnRetestSmn.addEventListener('click', () => fetchWeatherData('Diag'));
+
+    dom.btnCopyDiag.addEventListener('click', () => {
+      const lines = [
+        `Origen: ${window.location.href}`,
+        `Proxy SMN: ${state.localBridgeBase ? `${state.bridgeLabel} (${state.localBridgeBase})` : (state.bridgeDiagNote || 'ninguno')}`,
+        `Estado SMN: ${JSON.stringify(state.smnStatus)}`,
+        '--- Intentos ---',
+        ...state.diagLogs.map((l) => `[${l.ok ? 'OK' : 'FAIL'}] ${l.stage} | ${l.via} | ${l.ms}ms | HTTP ${l.httpStatus || '-'} | ${l.detail}`),
+      ];
+      copyTextFallback(lines.join('\n'), 'Diagnóstico copiado al portapapeles.');
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => {
+          b.className =
+            'filter-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer';
+        });
+        btn.className =
+          'filter-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-emerald-600 text-white transition cursor-pointer';
+        state.filter = btn.dataset.filter;
+        state.selectedCoord = { row: 0, col: 0 };
+        renderExcelTable();
+      });
+    });
+
+    dom.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      state.selectedCoord = { row: 0, col: 0 };
+      renderExcelTable();
+    });
+
+    dom.btnExportCsv.addEventListener('click', exportToCsv);
+    dom.btnCopyTsv.addEventListener('click', copyForExcel);
+
+    dom.btnClearLog.addEventListener('click', () => {
+      if (state.records.length === 0) {
+        showToast('El registro ya está vacío.', 'info');
+        return;
+      }
+      dom.confirmModal.classList.remove('hidden');
+      dom.confirmModal.classList.add('flex');
+    });
+
+    dom.btnCancelClear.addEventListener('click', () => {
+      dom.confirmModal.classList.add('hidden');
+      dom.confirmModal.classList.remove('flex');
+    });
+
+    dom.btnConfirmClear.addEventListener('click', () => {
+      state.records = [];
+      saveRecords();
+      renderExcelTable();
+      dom.confirmModal.classList.add('hidden');
+      dom.confirmModal.classList.remove('flex');
+      dom.excelCellRef.textContent = 'A1';
+      dom.excelFormulaBar.textContent = 'Registro vaciado.';
+      showToast('Historial eliminado.', 'info');
+    });
+
+    // ============================================================================
+    // INICIALIZACIÓN Y ACTUALIZACIÓN AUTOMÁTICA SILENCIOSA CADA 10 MINUTOS
+    // ============================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadRecords();
+      renderExcelTable();
+      renderRegionalCompassTables();
+      fetchWeatherData('Inicio');
+      setInterval(() => fetchWeatherData('Auto 10m'), CONFIG.AUTO_INTERVAL_MS);
+    });
+  </script>
+</body>
+</html>
